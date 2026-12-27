@@ -16,18 +16,20 @@ export function isInitDataMissing() {
 export function telegramDebugInfo() {
   const t = typeof window !== 'undefined' ? window.Telegram : null
   const w = t && t.WebApp ? t.WebApp : null
+  // компактный разбор location.hash
+  const h = (typeof location !== 'undefined' ? location.hash || '' : '').replace(/^#/, '')
+  const params = {}
+  h.split('&').forEach(kv => { const [k, v] = kv.split('='); if (k) params[k] = v === undefined ? '' : v })
   let storedParams = null
-  try { storedParams = (sessionStorage.getItem('initParams') || '—').slice(0, 250) } catch (e) {}
+  try { storedParams = sessionStorage.getItem('initParams') || '' } catch (e) {}
   return {
-    hasTelegram: !!t,
-    hasWebApp: !!w,
+    hasWebApp: !!(t && t.WebApp),
     platform: w && w.platform ? w.platform : '—',
     initDataLen: w && w.initData ? w.initData.length : 0,
     version: w && w.version ? w.version : '—',
-    urlHash: typeof location !== 'undefined'
-      ? decodeURIComponent((location.hash || '').slice(0, 300)) || '—'
-      : '—',
-    storedParams,
+    hashKeys: Object.keys(params).join(',') || '—',
+    tgWebAppDataLen: params.tgWebAppData !== undefined ? params.tgWebAppData.length : -1,
+    storedParamsLen: storedParams.length,
   }
 }
 
