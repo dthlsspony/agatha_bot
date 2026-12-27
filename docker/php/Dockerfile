@@ -8,7 +8,8 @@ COPY backend/ .
 RUN mkdir -p storage/framework/cache/data storage/framework/sessions \
              storage/framework/views storage/framework/logs \
              storage/app/public storage/logs bootstrap/cache \
-    && composer dump-autoload --optimize --no-dev
+    && composer dump-autoload --optimize --no-dev \
+    && php artisan filament:assets
 
 FROM php:8.4-fpm-alpine
 RUN apk add --no-cache icu-dev libzip-dev zip oniguruma-dev postgresql-dev freetype-dev libjpeg-turbo-dev libpng-dev \
