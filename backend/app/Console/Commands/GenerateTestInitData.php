@@ -42,7 +42,8 @@ class GenerateTestInitData extends Command
         ];
 
         $dataCheckString = collect($params)->sortKeys()->map(fn ($v, $k) => $k.'='.$v)->values()->implode("\n");
-        $secretKey = hash_hmac('sha256', 'WebAppData', $botToken, binary: true);
+        // Тот же вывод секрета, что и в TelegramInitDataService (message=токен, key="WebAppData")
+        $secretKey = hash_hmac('sha256', $botToken, 'WebAppData', binary: true);
         $params['hash'] = bin2hex(hash_hmac('sha256', $dataCheckString, $secretKey, binary: true));
 
         $initData = collect($params)->map(fn ($v, $k) => $k.'='.rawurlencode((string) $v))->implode('&');

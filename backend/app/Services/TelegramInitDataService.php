@@ -38,14 +38,17 @@ class TelegramInitDataService
         }
 
         $dataCheckString = collect($params)
-            ->except(['hash'])
+            ->except(['hash', 'signature']) // в data-check-string не входят ни hash, ни signature
             ->filter(fn ($v) => ! is_null($v) && $v !== '')
             ->map(fn ($v, $k) => $k.'='.$v)
             ->sortKeys()
             ->values()
             ->implode("\n");
 
-        $secretKey = hash_hmac('sha256', 'WebAppData', $this->botToken, binary: true);
+        // По документации Telegram: secret_key = HMAC_SHA256(key="WebAppData", message=bot_token),
+        // hash = HMAC_SHA256(key=secret_key, message=data-check-string).
+        // В PHP hash_hmac(algo, data, key): message первым, ключ вторым.
+        $secretKey = hash_hmac('sha256', $this->botToken, 'WebAppData', binary: true);
         $calculated = bin2hex(hash_hmac('sha256', $dataCheckString, $secretKey, binary: true));
 
         if (! hash_equals($calculated, $hash)) {
