@@ -37,10 +37,10 @@
 ## 3. Развёртывание
 
 1. Соберите образы: `docker compose build`.
-2. Извлеките ассеты Filament из образа на хост — Caddy и php отдают статику из `backend/public`:
+2. Извлеките ассеты Filament из образа на хост — Caddy и php отдают статику из `backend/public`. Флаг `--entrypoint tar` обязателен: образ ждёт базу перед стартом команды:
 
 ```
-docker run --rm agatha-app:latest tar -C /var/www/public -cf - . | tar -C ~/agatha_bot/backend/public -xf -
+docker run --rm --entrypoint tar agatha-app:latest -C /var/www/public -cf - . | tar -C ~/agatha_bot/backend/public -xf -
 ```
 
 3. Запустите сервисы: `docker compose up -d`.
@@ -87,7 +87,7 @@ curl -s -o /dev/null -w "%{http_code}\n" https://ваш-домен/storage/cards
 3. Обновите ассеты Filament на хосте — они публикуются при сборке и меняются с обновлением Filament:
 
 ```
-docker run --rm agatha-app:latest tar -C /var/www/public -cf - . | tar -C ~/agatha_bot/backend/public -xf -
+docker run --rm --entrypoint tar agatha-app:latest -C /var/www/public -cf - . | tar -C ~/agatha_bot/backend/public -xf -
 ```
 
 4. Перезапустите сервисы: `docker compose up -d`.
