@@ -3,7 +3,7 @@ import asyncio
 import logging
 import os
 import random
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 from zoneinfo import ZoneInfo
 
@@ -21,6 +21,11 @@ def now_tz() -> datetime:
     return datetime.now(ZoneInfo(settings().agatha_tz))
 
 
+def utc_now_naive() -> datetime:
+    """Наивное время UTC — формат timestamps Laravel (колонки в БД без зоны)."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
 def ensure_user(session, telegram_id: int, first_name: Optional[str] = None, username: Optional[str] = None) -> TelegramUser:
     user = session.query(TelegramUser).filter_by(telegram_id=telegram_id).first()
     if user is None:
@@ -36,8 +41,8 @@ def ensure_user(session, telegram_id: int, first_name: Optional[str] = None, use
     elif (first_name and first_name != user.first_name) or (username and username != user.username):
         user.first_name = first_name or user.first_name
         user.username = username or user.username
-    if user.last_active_at is None or (now_tz() - user.last_active_at).total_seconds() > 300:
-        user.last_active_at = now_tz()
+    if user.last_active_at is None or (utc_now_naive() - user.last_active_at).total_seconds() > 300:
+        user.last_active_at = utc_now_naive()
         session.commit()
     return user
 
@@ -194,7 +199,8 @@ async def _run_stories(bot) -> None:
 
         last = session.query(StoryLog.sent_at).order_by(StoryLog.sent_at.desc()).first()
         if last is not None:
-            days_passed = (now_tz() - last[0]).total_seconds() / 86400
+            # sent_at хранится как наивное UTC (формат timestamps Laravel)
+            days_passed = (utc_now_naive() - last[0]).total_seconds() / 86400
             if days_passed < interval:
                 return
 
@@ -228,7 +234,7 @@ async def _run_stories(bot) -> None:
             user = session.query(TelegramUser).filter_by(telegram_id=telegram_id).first()
             if user is not None:
                 session.execute(
-                    insert(StoryLog).values(telegram_user_id=user.id, card_id=card.id, sent_at=now_tz())
+                    insert(StoryLog).values(telegram_user_id=user.id, card_id=card.id, sent_at=utc_now_naive())
                 )
                 session.commit()
         finally:
