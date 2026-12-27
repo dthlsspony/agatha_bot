@@ -33,6 +33,9 @@ def _get_client():
         scope=settings().gigachat_scope,
         verify_ssl_certs=settings().gigachat_verify_ssl,
         model=settings().gigachat_model,
+        # GigaPlatform AI Studio (api.giga.chat) — новый адрес API с 26.11.2026
+        base_url=settings().gigachat_base_url,
+        auth_url=settings().gigachat_auth_url,
     )
     return _client
 

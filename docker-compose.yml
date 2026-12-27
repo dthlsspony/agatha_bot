@@ -77,6 +77,8 @@ services:
       INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:-change-me-internal}
       GIGACHAT_CREDENTIALS: ${GIGACHAT_CREDENTIALS:-}
       GIGACHAT_SCOPE: ${GIGACHAT_SCOPE:-GIGACHAT_API_PERS}
+      GIGACHAT_BASE_URL: ${GIGACHAT_BASE_URL:-https://api.giga.chat/api/v1}
+      GIGACHAT_AUTH_URL: ${GIGACHAT_AUTH_URL:-https://api.giga.chat/api/v1/oauth}
       AGATHA_TZ: ${AGATHA_TZ:-Europe/Moscow}
       MINIAPP_URL: ${MINIAPP_URL:-/miniapp/}
       DAILY_CARD_DEFAULT_HOUR: ${DAILY_CARD_DEFAULT_HOUR:-9}
