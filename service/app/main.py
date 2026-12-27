@@ -160,7 +160,11 @@ def explanation(body: ExplanationRequest):
         )
     except AIUnavailableError as e:
         logger.error("AI error: %s", e)
-        raise HTTPException(status_code=502, detail=str(e))
+        raise HTTPException(status_code=502, detail=str(e)) from e
+    except Exception as e:
+        # Любая другая ошибка (сеть, SSL, модель) — с понятным текстом наверх
+        logger.exception("AI generation failed")
+        raise HTTPException(status_code=502, detail=f"AI generation failed: {e}") from e
 
     return {"explanation": text}
 
