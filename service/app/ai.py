@@ -28,14 +28,18 @@ def _get_client():
     # Ленивый импорт: пакет нужен только когда объяснения реально используются
     from gigachat import GigaChat
 
+    kwargs = {}
+    if settings().gigachat_base_url:
+        kwargs['base_url'] = settings().gigachat_base_url
+    if settings().gigachat_auth_url:
+        kwargs['auth_url'] = settings().gigachat_auth_url
+
     _client = GigaChat(
         credentials=credentials,
         scope=settings().gigachat_scope,
         verify_ssl_certs=settings().gigachat_verify_ssl,
         model=settings().gigachat_model,
-        # GigaPlatform AI Studio (api.giga.chat) — новый адрес API с 26.11.2026
-        base_url=settings().gigachat_base_url,
-        auth_url=settings().gigachat_auth_url,
+        **kwargs,
     )
     return _client
 

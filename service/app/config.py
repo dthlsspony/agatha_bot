@@ -14,9 +14,9 @@ class Settings:
     gigachat_credentials: str = os.getenv("GIGACHAT_CREDENTIALS", "")
     gigachat_scope: str = os.getenv("GIGACHAT_SCOPE", "GIGACHAT_API_PERS")
     gigachat_model: str = os.getenv("GIGACHAT_MODEL", "GigaChat")
-    # GigaPlatform AI Studio (api.giga.chat) — новый адрес GigaChat API с 26.11.2026
-    gigachat_base_url: str = os.getenv("GIGACHAT_BASE_URL", "https://api.giga.chat/api/v1")
-    gigachat_auth_url: str = os.getenv("GIGACHAT_AUTH_URL", "https://api.giga.chat/api/v1/oauth")
+    # Адреса: пусто = дефолты SDK 0.2.4 (генерация api.giga.chat/v1, авторизация ngw.devices.sberbank.ru)
+    gigachat_base_url: str = os.getenv("GIGACHAT_BASE_URL", "")
+    gigachat_auth_url: str = os.getenv("GIGACHAT_AUTH_URL", "")
     # Self-signed сертификаты Сбера: по умолчанию проверка выключена
     gigachat_verify_ssl: bool = os.getenv("GIGACHAT_VERIFY_SSL", "false").lower() in (
         "1", "true", "yes",
