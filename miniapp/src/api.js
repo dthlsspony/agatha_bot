@@ -12,6 +12,22 @@ export function isInitDataMissing() {
   return initData() === ''
 }
 
+// Техническая диагностика (показывается на экране «Откройте меня через бота»)
+export function telegramDebugInfo() {
+  const t = typeof window !== 'undefined' ? window.Telegram : null
+  const w = t && t.WebApp ? t.WebApp : null
+  return {
+    hasTelegram: !!t,
+    hasWebApp: !!w,
+    platform: w && w.platform ? w.platform : '—',
+    initDataLen: w && w.initData ? w.initData.length : 0,
+    version: w && w.version ? w.version : '—',
+    urlHash: typeof location !== 'undefined'
+      ? decodeURIComponent((location.hash || '').slice(0, 110)) || '—'
+      : '—',
+  }
+}
+
 const BASE = (import.meta.env.VITE_API_BASE || '') + '/api/miniapp'
 
 async function request(path, { method = 'GET', body } = {}) {

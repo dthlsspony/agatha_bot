@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { api, isInitDataMissing } from './api.js'
+import { api, isInitDataMissing, telegramDebugInfo } from './api.js'
 import TarotCard from './components/TarotCard.vue'
 import QuestionForm from './components/QuestionForm.vue'
 
@@ -11,6 +11,7 @@ const screen = ref('home') // home | question | spread | explanation
 const loading = ref(false)
 const error = ref('')
 const initDataMissing = ref(false)
+const debug = telegramDebugInfo()
 
 const me = ref(null) // { user, price_explanation_stars }
 const daily = ref(null) // { card, daily_message, date }
@@ -241,6 +242,7 @@ onMounted(async () => {
           Миниапп работает внутри Telegram. Найдите бота «Матушка Агата»,
           отправьте /start и нажмите кнопку «Расклад».
         </p>
+        <pre class="mt-3 overflow-hidden text-left text-[10px] leading-snug text-[#7f74a8]">{{ JSON.stringify(debug, null, 1) }}</pre>
       </div>
 
       <div v-if="error" class="mb-4 rounded-xl bg-red-900/40 p-3 text-sm text-red-200">{{ error }}</div>
