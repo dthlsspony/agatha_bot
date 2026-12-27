@@ -16,7 +16,7 @@
 ## Запуск
 
 ```bash
-cp .env.example .env        # заполните TELEGRAM_BOT_TOKEN и GIGACHAT_CREDENTIALS
+bash scripts/gen-env.sh     # создаст .env со случайными паролями; впишите TELEGRAM_BOT_TOKEN и GIGACHAT_CREDENTIALS
 docker compose up -d --build
 ```
 
