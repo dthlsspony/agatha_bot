@@ -36,11 +36,18 @@
 
 ## 3. Развёртывание
 
-1. Соберите и запустите сервисы: `docker compose up -d --build`.
-2. Дождитесь окончания миграций: `docker compose logs -f app`. Признак готовности — запись «fpm is running».
-3. Соберите миниапп: `docker compose --profile build run --rm miniapp-build`.
-4. Скачайте изображения карт: `docker compose exec app php artisan agatha:download-card-images`.
-5. Проверьте вход в админку: `https://ваш-домен/admin`. Логин — `ADMIN_EMAIL`, пароль — `ADMIN_PASSWORD`.
+1. Соберите образы: `docker compose build`.
+2. Извлеките ассеты Filament из образа на хост — Caddy и php отдают статику из `backend/public`:
+
+```
+docker run --rm agatha-app:latest tar -C /var/www/public -cf - . | tar -C ~/agatha_bot/backend/public -xf -
+```
+
+3. Запустите сервисы: `docker compose up -d`.
+4. Дождитесь окончания миграций: `docker compose logs -f app`. Признак готовности — запись «fpm is running».
+5. Соберите миниапп: `docker compose --profile build run --rm miniapp-build`.
+6. Скачайте изображения карт: `docker compose exec app php artisan agatha:download-card-images`.
+7. Проверьте вход в админку: `https://ваш-домен/admin`. Логин — `ADMIN_EMAIL`, пароль — `ADMIN_PASSWORD`.
 
 ## 4. Настройка вашего Caddy
 
@@ -76,10 +83,17 @@ curl -s -o /dev/null -w "%{http_code}\n" https://ваш-домен/storage/cards
 ## 6. Обновление версии
 
 1. Получите новый код: `git pull`.
-2. Пересоберите и перезапустите сервисы: `docker compose up -d --build`.
-3. Если изменился каталог `miniapp/`, соберите миниапп: `docker compose --profile build run --rm miniapp-build`.
-4. Миграции применяются автоматически при старте контейнера `app`.
-5. Проверьте сервис по разделу 5.
+2. Пересоберите образы: `docker compose build`.
+3. Обновите ассеты Filament на хосте — они публикуются при сборке и меняются с обновлением Filament:
+
+```
+docker run --rm agatha-app:latest tar -C /var/www/public -cf - . | tar -C ~/agatha_bot/backend/public -xf -
+```
+
+4. Перезапустите сервисы: `docker compose up -d`.
+5. Если изменился каталог `miniapp/`, соберите миниапп: `docker compose --profile build run --rm miniapp-build`.
+6. Миграции применяются автоматически при старте контейнера `app`.
+7. Проверьте сервис по разделу 5.
 
 ## 7. Резервное копирование и восстановление
 

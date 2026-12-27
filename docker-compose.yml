@@ -41,6 +41,8 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change-me-admin}
     volumes:
       - ./backend/storage:/var/www/storage
+      # Единый public для php и Caddy; ассеты Filament извлекаются из образа на хост (см. DEPLOY.md)
+      - ./backend/public:/var/www/public:ro
 
   caddy:
     build:

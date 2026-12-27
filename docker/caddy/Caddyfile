@@ -20,14 +20,12 @@
 		file_server
 	}
 
-	# Laravel: админка + API. Статика (в т.ч. ассеты Filament) читается из корня образа,
-	# т.к. ассеты публикуются при сборке и отсутствуют в bind-маунте на сервере.
+	# Laravel: админка + API. Статика — из bind-маунта backend/public
+	# (единый каталог с контейнером app, ассеты Filament извлекаются из образа на хост).
 	handle {
 		php_fastcgi app:9000 {
 			root /var/www/public
 		}
-		file_server {
-			root /var/www/public
-		}
+		file_server
 	}
 }
