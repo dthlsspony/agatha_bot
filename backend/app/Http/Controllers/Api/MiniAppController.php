@@ -78,7 +78,7 @@ class MiniAppController extends Controller
         $question = trim((string) $request->input('question', ''));
 
         try {
-            $spread = $this->python->reading($user->telegram_id, $type);
+            $spread = $this->python->reading($user->telegram_id, $type, $question);
         } catch (ConnectionException|RuntimeException $e) {
             return response()->json(['error' => 'service_unavailable'], 503);
         }

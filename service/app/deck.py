@@ -1,11 +1,12 @@
-"""Детерминированная колода: sha256(telegram_id:дата:purpose) -> порядок и перевёрнутость.
+"""Детерминированная колода: sha256(seed-строки) -> порядок и перевёрнутость.
 
 Спецификация:
-- хэш берётся по дню (без времени) -> один пользователь в один день получает
-  стабильную колоду для одного и того же purpose;
+- расклад: seed = "telegram_id:дата:purpose:вопрос (нормализованный)" ->
+  тот же вопрос в тот же день — те же карты; другой вопрос — другой расклад;
 - purpose = "reading3" / "reading5" / "daily" -> расклады на 3 и 5 карт считаются
-  от разных колод и всегда различаются, даже при одинаковом вопросе;
-- карта дня = первая карта колоды "daily".
+  от разных колод и всегда различаются;
+- карта дня: seed = "telegram_id:дата:daily" (вопрос не участвует) -> одна карта
+  в день, первая из колоды.
 """
 import hashlib
 import random
@@ -32,18 +33,15 @@ def purpose_for_type(reading_type: int) -> str:
     return PURPOSE_READING5 if reading_type == 5 else PURPOSE_READING3
 
 
-def seed_for(telegram_id: int, day: date, purpose: str) -> int:
-    raw = f"{telegram_id}:{day.isoformat()}:{purpose}".encode("utf-8")
-    digest = hashlib.sha256(raw).digest()
-    return int.from_bytes(digest[:8], "big")
+def normalize_question(question: str) -> str:
+    """Нормализация вопроса для хэша: нижний регистр, свёрнутые пробелы."""
+    return " ".join(question.lower().split())
 
 
-def deck_for(telegram_id: int, day: date, purpose: str) -> List[Tuple[int, bool]]:
-    """Возвращает (порядок, перевёрнутость) для первых N карт.
-
-    Каждый элемент: (card_number 1..78, is_reversed).
-    """
-    rng = random.Random(seed_for(telegram_id, day, purpose))
+def deck_for_raw(raw: str) -> List[Tuple[int, bool]]:
+    """Перемешанная колода из seed-строки. Каждый элемент: (card 1..78, is_reversed)."""
+    digest = hashlib.sha256(raw.encode("utf-8")).digest()
+    rng = random.Random(int.from_bytes(digest[:8], "big"))
 
     deck = list(range(1, DECK_SIZE + 1))
     rng.shuffle(deck)
@@ -53,13 +51,23 @@ def deck_for(telegram_id: int, day: date, purpose: str) -> List[Tuple[int, bool]
     return list(zip(deck, rotations))
 
 
-def reading_spread(telegram_id: int, day: date, reading_type: int) -> Tuple[str, List[Tuple[int, bool]]]:
+def deck_for(telegram_id: int, day: date, purpose: str) -> List[Tuple[int, bool]]:
+    raw = f"{telegram_id}:{day.isoformat()}:{purpose}"
+    return deck_for_raw(raw)
+
+
+def reading_spread(
+    telegram_id: int,
+    day: date,
+    reading_type: int,
+    question: str = "",
+) -> Tuple[str, List[Tuple[int, bool]]]:
     """Расклад на 3 или 5 карт. Возвращает (hash, [(card_number, reversed), ...])."""
     purpose = purpose_for_type(reading_type)
-    spread = deck_for(telegram_id, day, purpose)[:reading_type]
+    raw = f"{telegram_id}:{day.isoformat()}:{purpose}:{normalize_question(question)}"
+    spread = deck_for_raw(raw)[:reading_type]
 
-    raw = f"{telegram_id}:{day.isoformat()}:{purpose}".encode("utf-8")
-    card_hash = hashlib.sha256(raw).hexdigest()
+    card_hash = hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
     return card_hash, spread
 

@@ -43,6 +43,7 @@ def require_token(
 class ReadingRequest(BaseModel):
     telegram_id: int
     type: int = Field(ge=3, le=5)
+    question: str = ""
 
 
 class CardOfDayRequest(BaseModel):
@@ -96,9 +97,9 @@ def health():
 
 @app.post("/internal/reading", dependencies=[Depends(require_token)])
 def reading(body: ReadingRequest):
-    """Детерминированный расклад: первые N карт колоды дня (purpose reading3/reading5)."""
+    """Детерминированный расклад: seed = пользователь + день + тип + вопрос."""
     day = deck.today()
-    spread_hash, spread = deck.reading_spread(body.telegram_id, day, body.type)
+    spread_hash, spread = deck.reading_spread(body.telegram_id, day, body.type, body.question)
 
     session = get_session()()
     try:

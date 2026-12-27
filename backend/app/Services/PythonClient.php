@@ -34,12 +34,13 @@ class PythonClient
         return $response->json() ?? [];
     }
 
-    /** Расклад на N карт: детерминированная колода по (telegram_id, дата, тип). */
-    public function reading(int $telegramId, int $type): array
+    /** Расклад на N карт: детерминированная колода по (telegram_id, дата, тип, вопрос). */
+    public function reading(int $telegramId, int $type, string $question = ''): array
     {
         return $this->post('/internal/reading', [
             'telegram_id' => $telegramId,
             'type' => $type,
+            'question' => $question,
         ]);
     }
 
