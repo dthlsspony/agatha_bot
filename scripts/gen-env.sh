@@ -23,6 +23,15 @@ fi
 
 hex() { openssl rand -hex "$1"; }
 
+# Установить ключ=значение: заменить строку, если есть, иначе добавить в конец
+set_env_value() {
+  if grep -q "^$2=" "$1"; then
+    sed -i "s|^$2=.*|$2=$3|" "$1"
+  else
+    printf '%s=%s\n' "$2" "$3" >> "$1"
+  fi
+}
+
 APP_KEY="base64:$(openssl rand -base64 32 | tr -d '\n')"
 POSTGRES_PASSWORD=$(hex 24)
 INTERNAL_API_TOKEN=$(hex 24)
@@ -35,9 +44,10 @@ sed \
   -e "s|^ADMIN_PASSWORD=.*|ADMIN_PASSWORD=${ADMIN_PASSWORD}|" \
   -e "s|^TELEGRAM_BOT_TOKEN=.*|TELEGRAM_BOT_TOKEN=|" \
   -e "s|^GIGACHAT_CREDENTIALS=.*|GIGACHAT_CREDENTIALS=|" \
-  -e "s|^APP_ENV=.*|APP_ENV=production|" \
-  -e "s|^APP_DEBUG=.*|APP_DEBUG=false|" \
   "$EXAMPLE" > "$TARGET"
+
+set_env_value "$TARGET" "APP_ENV" "production"
+set_env_value "$TARGET" "APP_DEBUG" "false"
 
 chmod 600 "$TARGET" 2>/dev/null || true
 
