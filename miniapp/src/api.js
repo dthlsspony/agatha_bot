@@ -16,6 +16,8 @@ export function isInitDataMissing() {
 export function telegramDebugInfo() {
   const t = typeof window !== 'undefined' ? window.Telegram : null
   const w = t && t.WebApp ? t.WebApp : null
+  let storedParams = null
+  try { storedParams = (sessionStorage.getItem('initParams') || '—').slice(0, 250) } catch (e) {}
   return {
     hasTelegram: !!t,
     hasWebApp: !!w,
@@ -23,8 +25,9 @@ export function telegramDebugInfo() {
     initDataLen: w && w.initData ? w.initData.length : 0,
     version: w && w.version ? w.version : '—',
     urlHash: typeof location !== 'undefined'
-      ? decodeURIComponent((location.hash || '').slice(0, 110)) || '—'
+      ? decodeURIComponent((location.hash || '').slice(0, 300)) || '—'
       : '—',
+    storedParams,
   }
 }
 
