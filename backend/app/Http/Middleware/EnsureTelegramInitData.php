@@ -28,7 +28,7 @@ class EnsureTelegramInitData
         // ВРЕМЕННАЯ диагностика: сырой initData с клиента — удалить после разбора
         \Illuminate\Support\Facades\Log::warning('initData raw', [
             'len' => strlen($initData),
-            'head' => substr($initData, 0, 350),
+            'head' => substr($initData, 0, 700),
         ]);
 
         try {
