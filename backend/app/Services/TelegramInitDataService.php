@@ -52,6 +52,14 @@ class TelegramInitDataService
         $calculated = bin2hex(hash_hmac('sha256', $dataCheckString, $secretKey, binary: true));
 
         if (! hash_equals($calculated, $hash)) {
+            // ВРЕМЕННАЯ диагностика несовпадения подписи — удалить после разбора
+            \Illuminate\Support\Facades\Log::warning('initData signature mismatch', [
+                'data_check_string' => $dataCheckString,
+                'hash_received' => $hash,
+                'hash_calculated' => $calculated,
+                'token_len' => strlen($this->botToken),
+            ]);
+
             throw new RuntimeException('initData: подпись не совпадает');
         }
 
