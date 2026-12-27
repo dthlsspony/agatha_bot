@@ -37,10 +37,10 @@ class TelegramInitDataService
             throw new RuntimeException('initData: устарел');
         }
 
-        // По документации в data-check-string входят ВСЕ полученные поля, кроме
-        // hash и signature — включая поля с пустыми значениями. Не фильтруем.
+        // В data-check-string входят ВСЕ полученные поля, кроме hash —
+        // включая пустые значения. По явному требованию: signature не исключаем.
         $dataCheckString = collect($params)
-            ->except(['hash', 'signature'])
+            ->except(['hash'])
             ->map(fn ($v, $k) => $k.'='.$v)
             ->sortKeys()
             ->values()
