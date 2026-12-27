@@ -1,0 +1,39 @@
+// API-клиент миниаппа: каждый запрос подписан Telegram initData.
+const tg = typeof window !== 'undefined' ? window.Telegram?.WebApp : null
+
+function initData() {
+  if (tg?.initData) return tg.initData
+  // dev-режим в браузере: вставить через artisan agatha:test-initdata
+  return localStorage.getItem('testInitData') || ''
+}
+
+const BASE = (import.meta.env.VITE_API_BASE || '') + '/api/miniapp'
+
+async function request(path, { method = 'GET', body } = {}) {
+  const response = await fetch(BASE + path, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Telegram-Init-Data': initData(),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  })
+
+  const data = await response.json().catch(() => ({}))
+
+  if (!response.ok) {
+    const error = new Error(data.detail || data.error || `HTTP ${response.status}`)
+    error.status = response.status
+    error.payload = data
+    throw error
+  }
+  return data
+}
+
+export const api = {
+  me: () => request('/me'),
+  cardOfDay: () => request('/card-of-day'),
+  reading: (type, question) => request('/reading', { method: 'POST', body: { type, question } }),
+  purchase: () => request('/explanations/purchase', { method: 'POST', body: {} }),
+  explanation: (readingId) => request('/explanation', { method: 'POST', body: { reading_id: readingId } }),
+}

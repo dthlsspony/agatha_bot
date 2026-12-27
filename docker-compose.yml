@@ -1,0 +1,108 @@
+name: agatha
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-agatha}
+      POSTGRES_USER: ${POSTGRES_USER:-agatha}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secret}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-agatha} -d ${POSTGRES_DB:-agatha}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment: &laravel_env
+      APP_ENV: ${APP_ENV:-local}
+      APP_DEBUG: ${APP_DEBUG:-true}
+      APP_KEY: ${APP_KEY}
+      APP_URL: ${APP_URL:-http://localhost:8080}
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_DATABASE: ${POSTGRES_DB:-agatha}
+      DB_USERNAME: ${POSTGRES_USER:-agatha}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-secret}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:-change-me-internal}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@agatha.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change-me-admin}
+    volumes:
+      - ./backend/storage:/var/www/storage
+
+  caddy:
+    build:
+      context: .
+      dockerfile: docker/caddy/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+    environment:
+      APP_URL: ${APP_URL:-http://localhost:8080}
+    volumes:
+      - ./backend/public:/srv/public:ro
+      - ./backend/storage/app/public:/srv/storage:ro
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+
+  python-api:
+    build:
+      context: .
+      dockerfile: docker/python/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8100"]
+    volumes:
+      - ./backend/storage/app/public:/srv/storage:ro
+    environment: &python_env
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-agatha}:${POSTGRES_PASSWORD:-secret}@db:5432/${POSTGRES_DB:-agatha}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:-change-me-internal}
+      GIGACHAT_CREDENTIALS: ${GIGACHAT_CREDENTIALS:-}
+      GIGACHAT_SCOPE: ${GIGACHAT_SCOPE:-GIGACHAT_API_PERS}
+      AGATHA_TZ: ${AGATHA_TZ:-Europe/Moscow}
+      MINIAPP_URL: ${MINIAPP_URL:-/miniapp/}
+      DAILY_CARD_DEFAULT_HOUR: ${DAILY_CARD_DEFAULT_HOUR:-9}
+      STORY_INTERVAL_DAYS: ${STORY_INTERVAL_DAYS:-3}
+      EXPLANATION_PRICE_STARS: ${EXPLANATION_PRICE_STARS:-25}
+
+  python-bot:
+    build:
+      context: .
+      dockerfile: docker/python/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["python", "-m", "app.bot"]
+    volumes:
+      - ./backend/storage/app/public:/srv/storage:ro
+    environment: *python_env
+
+  # Одноразовая сборка миниаппа: docker compose --profile build run --rm miniapp-build
+  miniapp-build:
+    profiles: ["build"]
+    image: node:22-alpine
+    working_dir: /src
+    volumes:
+      - ./miniapp:/src
+      - ./backend/public/miniapp:/out
+    command: sh -c "npm ci --no-audit --no-fund && npm run build -- --outDir /out --emptyOutDir"
+
+volumes:
+  pgdata:

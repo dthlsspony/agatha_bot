@@ -1,0 +1,96 @@
+@import "tailwindcss";
+
+@theme {
+  --color-night: #0f0a1e;
+  --color-night-2: #1a1230;
+  --color-mystic: #7c5cff;
+  --color-gold: #d4a24c;
+  --color-gold-2: #f0cf8a;
+}
+
+html, body {
+  margin: 0;
+  background: var(--color-night);
+  color: #ece7f7;
+  font-family: 'Georgia', 'Times New Roman', serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Фон со звёздами */
+.starry {
+  background:
+    radial-gradient(ellipse at 20% 0%, rgba(124, 92, 255, 0.18), transparent 55%),
+    radial-gradient(ellipse at 80% 100%, rgba(212, 162, 76, 0.12), transparent 55%),
+    var(--color-night);
+}
+
+.card-flip { perspective: 1000px; }
+.card-flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(0.4, 0.0, 0.2, 1);
+}
+.card-flip.is-open .card-flip-inner { transform: rotateY(180deg); }
+.card-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  border-radius: 0.9rem;
+  overflow: hidden;
+}
+.card-face-back { transform: rotateY(180deg); }
+
+.card-back-design {
+  background:
+    radial-gradient(circle at center, rgba(240, 207, 138, 0.25), transparent 60%),
+    repeating-conic-gradient(from 30deg, #241640 0deg 12deg, #1a1230 12deg 24deg),
+    var(--color-night-2);
+  box-shadow: inset 0 0 0 3px rgba(212, 162, 76, 0.45), inset 0 0 24px rgba(124, 92, 255, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@keyframes deal-in {
+  from { opacity: 0; transform: translateY(28px) scale(0.85); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.deal-in { animation: deal-in 0.45s ease-out both; }
+
+@keyframes glow-pulse {
+  0%, 100% { box-shadow: 0 0 12px rgba(212, 162, 76, 0.35); }
+  50% { box-shadow: 0 0 26px rgba(212, 162, 76, 0.65); }
+}
+.glow-pulse { animation: glow-pulse 2.2s ease-in-out infinite; }
+
+.btn-gold {
+  background: linear-gradient(135deg, #d4a24c, #f0cf8a);
+  color: #241a08;
+  font-weight: 700;
+  border-radius: 0.9rem;
+  padding: 0.75rem 1rem;
+  transition: filter 0.2s;
+}
+.btn-gold:active { filter: brightness(0.9); }
+.btn-gold:disabled { opacity: 0.5; }
+
+.btn-ghost {
+  border: 1px solid rgba(212, 162, 76, 0.5);
+  color: var(--color-gold-2);
+  border-radius: 0.9rem;
+  padding: 0.7rem 1rem;
+  transition: background 0.2s;
+}
+.btn-ghost:active { background: rgba(212, 162, 76, 0.12); }
+
+.spinner {
+  width: 2.2rem;
+  height: 2.2rem;
+  border: 3px solid rgba(212, 162, 76, 0.25);
+  border-top-color: var(--color-gold);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }

@@ -1,0 +1,30 @@
+{
+	auto_https off
+	admin off
+}
+
+:80 {
+	root * /srv/public
+	encode gzip
+
+	# Изображения карт и прочий storage: прямое чтение (без symlink)
+	handle /storage/* {
+		root * /srv
+		file_server
+	}
+
+	# Миниапп SPA: /miniapp/* -> статика, всё остальное -> index.html
+	handle_path /miniapp* {
+		root * /srv/public/miniapp
+		try_files {path} /index.html
+		file_server
+	}
+
+	# Laravel: админка + API (php_fastcgi сам отдаёт существующую статику)
+	handle {
+		php_fastcgi app:9000 {
+			root /var/www/public
+		}
+		file_server
+	}
+}
