@@ -37,9 +37,12 @@ def _get_client():
     return _client
 
 
-def explain_spread(question: str, cards: list[dict]) -> str:
-    """Толкование расклада с акцентом на вопрос. Бросает AIUnavailableError при сбое."""
-    system, user = build_explanation_prompt(question, cards)
+def explain_spread(question: str, cards: list[dict], system_prompt: Optional[str] = None) -> str:
+    """Толкование расклада с акцентом на вопрос. Бросает AIUnavailableError при сбое.
+
+    system_prompt: промпт из настроек бота (админка); None/пусто — встроенный.
+    """
+    system, user = build_explanation_prompt(question, cards, system_prompt)
 
     client = _get_client()
 

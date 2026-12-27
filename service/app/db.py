@@ -112,6 +112,7 @@ class BotSetting(Base):
     stories_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     daily_card_default_hour: Mapped[int] = mapped_column(SmallInteger, default=9)
     daily_greeting: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    system_prompt: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
 
 _engine = None

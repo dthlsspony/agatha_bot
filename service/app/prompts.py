@@ -24,8 +24,11 @@ EXPLANATION_USER_TEMPLATE = """Вопрос человека: {question}
 Дай толкование этого расклада с акцентом на вопрос человека."""
 
 
-def build_explanation_prompt(question: str, cards: list[dict]) -> tuple[str, str]:
-    """Возвращает (system, user) для запроса к ИИ."""
+def build_explanation_prompt(question: str, cards: list[dict], system_prompt: str | None = None) -> tuple[str, str]:
+    """Возвращает (system, user) для запроса к ИИ.
+
+    system_prompt: промпт из настроек бота; None/пусто — встроенный SYSTEM_PROMPT.
+    """
     lines = []
     for card in cards:
         orientation = "перевёрнутая" if card.get("reversed") else "прямая"
@@ -43,4 +46,4 @@ def build_explanation_prompt(question: str, cards: list[dict]) -> tuple[str, str
         cards="\n".join(lines),
     )
 
-    return SYSTEM_PROMPT, user
+    return (system_prompt or SYSTEM_PROMPT).strip(), user

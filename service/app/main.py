@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from . import deck
 from .ai import AIUnavailableError, explain_spread
 from .config import settings
-from .db import Card, get_session
+from .db import BotSetting, Card, get_session
 from .telegram_api import InvoiceError, create_invoice_link
 
 logger = logging.getLogger(__name__)
@@ -137,12 +137,27 @@ def card_of_day(body: CardOfDayRequest):
 
 @app.post("/internal/explanation", dependencies=[Depends(require_token)])
 def explanation(body: ExplanationRequest):
-    """Платное ИИ-толкование (GigaChat). Бросает 502 при недоступности ИИ."""
+    """Платное ИИ-толкование (GigaChat). Бросает 502 при недоступности ИИ.
+
+    Системный промпт берётся из bot_settings.system_prompt (админка);
+    пусто/NULL — встроенный SYSTEM_PROMPT.
+    """
     if not body.cards:
         raise HTTPException(status_code=422, detail="cards required")
 
+    session = get_session()()
     try:
-        text = explain_spread(body.question, [card.model_dump() for card in body.cards])
+        bot_settings = session.query(BotSetting).first()
+        system_prompt = bot_settings.system_prompt if bot_settings else None
+    finally:
+        session.close()
+
+    try:
+        text = explain_spread(
+            body.question,
+            [card.model_dump() for card in body.cards],
+            system_prompt=system_prompt,
+        )
     except AIUnavailableError as e:
         logger.error("AI error: %s", e)
         raise HTTPException(status_code=502, detail=str(e))

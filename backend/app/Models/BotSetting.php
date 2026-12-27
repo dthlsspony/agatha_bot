@@ -8,7 +8,7 @@ class BotSetting extends Model
 {
     protected $fillable = [
         'price_explanation_stars', 'story_interval_days', 'stories_enabled',
-        'daily_card_default_hour', 'daily_greeting',
+        'daily_card_default_hour', 'daily_greeting', 'system_prompt',
     ];
 
     protected $casts = ['stories_enabled' => 'bool'];
