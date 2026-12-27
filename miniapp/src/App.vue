@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { api } from './api.js'
+import { api, isInitDataMissing } from './api.js'
 import TarotCard from './components/TarotCard.vue'
 import QuestionForm from './components/QuestionForm.vue'
 
@@ -10,6 +10,7 @@ const tg = typeof window !== 'undefined' ? window.Telegram?.WebApp : null
 const screen = ref('home') // home | question | spread | explanation
 const loading = ref(false)
 const error = ref('')
+const initDataMissing = ref(false)
 
 const me = ref(null) // { user, price_explanation_stars }
 const daily = ref(null) // { card, daily_message, date }
@@ -210,6 +211,10 @@ async function runPurchase() {
 onMounted(async () => {
   tg?.ready()
   tg?.expand()
+  if (isInitDataMissing()) {
+    initDataMissing.value = true
+    return
+  }
   await Promise.all([refreshMe(), loadDaily()])
   setBackButton(false)
 })
@@ -226,6 +231,18 @@ onMounted(async () => {
 
     <!-- ======== ГЛАВНАЯ ======== -->
     <section v-if="screen === 'home'">
+      <div
+        v-if="initDataMissing"
+        class="mb-4 rounded-xl bg-[#1a1230]/80 p-4 text-center ring-1 ring-[#d4a24c]/40"
+      >
+        <div class="mb-2 text-3xl">🌙</div>
+        <p class="mb-2 font-bold text-[#f0cf8a]">Откройте меня через бота</p>
+        <p class="text-sm leading-relaxed text-[#b9aee0]">
+          Миниапп работает внутри Telegram. Найдите бота «Матушка Агата»,
+          отправьте /start и нажмите кнопку «Расклад».
+        </p>
+      </div>
+
       <div v-if="error" class="mb-4 rounded-xl bg-red-900/40 p-3 text-sm text-red-200">{{ error }}</div>
 
       <!-- Карта дня -->

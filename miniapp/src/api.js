@@ -7,6 +7,11 @@ function initData() {
   return localStorage.getItem('testInitData') || ''
 }
 
+// true, если миниапп открыт вне Telegram и без тестовой подписи
+export function isInitDataMissing() {
+  return initData() === ''
+}
+
 const BASE = (import.meta.env.VITE_API_BASE || '') + '/api/miniapp'
 
 async function request(path, { method = 'GET', body } = {}) {
