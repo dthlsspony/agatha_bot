@@ -17,12 +17,11 @@ from aiogram.types import (
     Message,
     PreCheckoutQuery,
     ReplyKeyboardMarkup,
-    WebAppInfo,
 )
 
 from .config import settings
 from .db import Payment, TelegramUser, get_session
-from .jobs import ensure_user, now_tz, scheduler_loop, send_daily_card
+from .jobs import ensure_user, scheduler_loop, send_daily_card, utc_now_naive
 
 logger = logging.getLogger(__name__)
 
@@ -47,16 +46,16 @@ SETTINGS_TEXT = (
 )
 
 BUTTON_CARD = "☀️ Карта дня"
-BUTTON_SPREAD = "🔮 Расклад"
 BUTTON_SETTINGS = "⚙️ Настройки"
 
 
-def main_keyboard(miniapp_url: str) -> ReplyKeyboardMarkup:
-    rows = [[KeyboardButton(text=BUTTON_CARD)]]
-    if miniapp_url.startswith("https://"):
-        rows.append([KeyboardButton(text=BUTTON_SPREAD, web_app=WebAppInfo(url=miniapp_url))])
-    rows.append([KeyboardButton(text=BUTTON_SETTINGS)])
-    return ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True)
+# Миниапп открывается кнопкой «Open» (Menu Button в @BotFather),
+# web_app-кнопку в клавиатуре не добавляем.
+def main_keyboard() -> ReplyKeyboardMarkup:
+    return ReplyKeyboardMarkup(
+        keyboard=[[KeyboardButton(text=BUTTON_CARD)], [KeyboardButton(text=BUTTON_SETTINGS)]],
+        resize_keyboard=True,
+    )
 
 
 def settings_keyboard() -> ReplyKeyboardMarkup:
@@ -77,7 +76,7 @@ def _current_user(message: Message) -> TelegramUser:
 @router.message(CommandStart())
 async def cmd_start(message: Message) -> None:
     _current_user(message)
-    await message.answer(WELCOME, reply_markup=main_keyboard(settings().miniapp_url))
+    await message.answer(WELCOME, reply_markup=main_keyboard())
 
 
 @router.message(Command("help"))
@@ -88,7 +87,7 @@ async def cmd_help(message: Message) -> None:
         "/card — карта дня прямо сейчас\n"
         "/settings — настройки рассылок\n"
         "/myid — ваш Telegram ID",
-        reply_markup=main_keyboard(settings().miniapp_url),
+        reply_markup=main_keyboard(),
     )
 
 
@@ -100,7 +99,7 @@ async def cmd_card(message: Message) -> None:
     if not sent:
         await message.answer(
             "☀️ Ваша карта дня уже отправлена сегодня. Завтра колода будет новой!",
-            reply_markup=main_keyboard(settings().miniapp_url),
+            reply_markup=main_keyboard(),
         )
 
 
@@ -219,7 +218,7 @@ async def on_successful_payment(message: Message) -> None:
 
         if payment.status == Payment.STATUS_PENDING:
             payment.status = Payment.STATUS_PAID
-            payment.paid_at = now_tz()
+            payment.paid_at = utc_now_naive()
             payment.telegram_payment_charge_id = sp.telegram_payment_charge_id
             user.explanations_balance = (user.explanations_balance or 0) + 1
             session.commit()
