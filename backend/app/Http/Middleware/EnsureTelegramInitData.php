@@ -25,6 +25,12 @@ class EnsureTelegramInitData
             $initData = (string) $request->bearerToken();
         }
 
+        // ВРЕМЕННАЯ диагностика: сырой initData с клиента — удалить после разбора
+        \Illuminate\Support\Facades\Log::warning('initData raw', [
+            'len' => strlen($initData),
+            'head' => substr($initData, 0, 350),
+        ]);
+
         try {
             $userData = $this->validator->validate($initData);
         } catch (Throwable $e) {
