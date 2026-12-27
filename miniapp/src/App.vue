@@ -10,6 +10,8 @@ const tg = typeof window !== 'undefined' ? window.Telegram?.WebApp : null
 const screen = ref('home') // home | question | spread | explanation
 const loading = ref(false)
 const error = ref('')
+const historyList = ref([])
+const historyItem = ref(null)
 const initDataMissing = ref(false)
 const debug = telegramDebugInfo()
 
@@ -46,7 +48,8 @@ function setBackButton(visible) {
 }
 
 function goBack() {
-  if (screen.value === 'question') toHome()
+  if (screen.value === 'history') toHome()
+  else if (screen.value === 'question') toHome()
   else if (screen.value === 'spread') toHome()
   else if (screen.value === 'explanation') toSpread()
 }
@@ -55,6 +58,39 @@ function watchScreen(value) {
   screen.value = value
   setBackButton(value !== 'home')
   if (tg) tg.HapticFeedback?.impactOccurred?.('light')
+}
+
+// ==== история ====
+async function openHistory() {
+  loading.value = true
+  error.value = ''
+  try {
+    const res = await api.history()
+    historyList.value = res.readings
+    watchScreen('history')
+  } catch (e) {
+    error.value = e.message
+  } finally {
+    loading.value = false
+  }
+}
+
+function openHistoryItem(item) {
+  historyItem.value = item
+  reading.value = {
+    reading_id: item.id,
+    type: item.type,
+    question: item.question,
+    has_explanation: item.has_explanation,
+    cards: item.cards,
+  }
+  revealed.value = item.cards.length
+  explanationText.value = ''
+  explanationState.value = 'idle'
+  watchScreen('spread')
+  if (item.has_explanation) {
+    getExplanation()
+  }
 }
 
 // ==== данные ====
@@ -278,6 +314,8 @@ onMounted(async () => {
         <span class="text-xs opacity-70">Суть · Препятствия · Совет</span>
       </button>
 
+      <button class="btn-ghost w-full" @click="openHistory">📖 Мои расклады</button>
+
       <!-- Баланс -->
       <div class="mt-5 text-center text-sm text-[#b9aee0]">
         Баланс объяснений: <span class="text-[#f0cf8a] font-bold">{{ balance }}</span>
@@ -352,6 +390,27 @@ onMounted(async () => {
           <span v-else class="text-xs opacity-70">за {{ price }} ★</span>
         </button>
       </template>
+    </section>
+
+    <!-- ======== ИСТОРИЯ ======== -->
+    <section v-else-if="screen === 'history'">
+      <h2 class="mb-4 text-xl font-bold text-[#f0cf8a]">📖 Мои расклады</h2>
+
+      <div v-if="!historyList.length" class="rounded-xl bg-[#1a1230]/80 p-4 text-center text-sm text-[#b9aee0]">
+        Пока нет раскладов. Сделайте первый — он останется здесь.
+      </div>
+
+      <div v-else class="space-y-2">
+        <button
+          v-for="item in historyList"
+          :key="item.id"
+          class="btn-ghost flex w-full flex-col items-start gap-0.5 text-left"
+          @click="openHistoryItem(item)"
+        >
+          <span class="w-full truncate text-sm font-bold">{{ item.question || 'Без вопроса' }}</span>
+          <span class="text-xs text-[#b9aee0]">{{ item.created_at }} · на {{ item.type }} {{ item.type === 3 ? 'карты' : 'карт' }} · {{ item.has_explanation ? 'с расшифровкой' : 'без расшифровки' }}</span>
+        </button>
+      </div>
     </section>
 
     <!-- ======== ОБЪЯСНЕНИЕ ======== -->

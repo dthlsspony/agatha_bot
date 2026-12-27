@@ -122,6 +122,37 @@ class MiniAppController extends Controller
         ]);
     }
 
+    /** GET /api/miniapp/history — прошлые расклады пользователя */
+    public function history(Request $request): JsonResponse
+    {
+        $user = $this->user($request);
+
+        $readings = Reading::query()
+            ->where('telegram_user_id', $user->id)
+            ->with('cards.card')
+            ->latest()
+            ->limit(50)
+            ->get();
+
+        return response()->json([
+            'readings' => $readings->map(fn (Reading $r) => [
+                'id' => $r->id,
+                'type' => $r->type,
+                'question' => $r->question,
+                'has_explanation' => $r->explanation_text !== null,
+                'created_at' => $r->created_at->format('d.m.Y H:i'),
+                'cards' => $r->cards->map(fn (ReadingCard $rc) => [
+                    'position' => $rc->position,
+                    'slug' => $rc->card->slug,
+                    'name_ru' => $rc->card->name_ru,
+                    'reversed' => $rc->reversed,
+                    'image_url' => $rc->card->imageUrl(),
+                    'meaning_short' => $rc->meaning_snapshot,
+                ])->values(),
+            ]),
+        ]);
+    }
+
     /** GET /api/miniapp/card-of-day */
     public function cardOfDay(Request $request): JsonResponse
     {

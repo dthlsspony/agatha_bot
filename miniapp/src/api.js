@@ -59,6 +59,7 @@ async function request(path, { method = 'GET', body } = {}) {
 export const api = {
   me: () => request('/me'),
   cardOfDay: () => request('/card-of-day'),
+  history: () => request('/history'),
   reading: (type, question) => request('/reading', { method: 'POST', body: { type, question } }),
   purchase: () => request('/explanations/purchase', { method: 'POST', body: {} }),
   explanation: (readingId) => request('/explanation', { method: 'POST', body: { reading_id: readingId } }),

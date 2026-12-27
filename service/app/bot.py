@@ -98,7 +98,7 @@ async def cmd_card(message: Message) -> None:
     sent = await send_daily_card(bot, user.telegram_id)
     if not sent:
         await message.answer(
-            "☀️ Ваша карта дня уже отправлена сегодня. Завтра колода будет новой!",
+            "Не получилось получить карту дня. Попробуйте позже.",
             reply_markup=main_keyboard(),
         )
 

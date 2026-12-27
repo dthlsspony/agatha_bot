@@ -72,7 +72,11 @@ def daily_caption(card: Card, is_reversed: bool) -> str:
 
 
 async def send_daily_card(bot, telegram_id: int) -> bool:
-    """Вычисляет и отправляет карту дня, фиксирует в daily_cards. False — уже отправлена."""
+    """Отправляет карту дня (фиксирует в daily_cards при первой отправке).
+
+    Повторный запрос в тот же день присылает ту же карту ещё раз — это бесплатно.
+    False — пользователь не найден или карта отсутствует в БД.
+    """
     day = today()
     spread_hash, card_number, is_reversed = card_of_day(telegram_id, day)
 
@@ -88,29 +92,34 @@ async def send_daily_card(bot, telegram_id: int) -> bool:
             .filter_by(telegram_user_id=user.id, date=day)
             .first()
         )
+
         if already is not None:
-            return False
+            # Карта уже фиксировалась — просто отправляем её повторно
+            card = session.query(Card).filter_by(id=already.card_id).first()
+            if card is None:
+                return False
+            caption = f"🌙 <i>Ваша карта на сегодня:</i>\n\n<b>{card.name_ru}</b>\n\n{already.message_snapshot or card.daily_message}"
+        else:
+            card = session.query(Card).filter_by(number=card_number).first()
+            if card is None:
+                logger.error("Карта #%d не найдена в БД", card_number)
+                return False
 
-        card = session.query(Card).filter_by(number=card_number).first()
-        if card is None:
-            logger.error("Карта #%d не найдена в БД", card_number)
-            return False
+            caption = daily_caption(card, is_reversed)
 
-        caption = daily_caption(card, is_reversed)
-
-        # На случай гонки с миниаппом (там тоже пишется daily_cards)
-        stmt = (
-            pg_insert(DailyCard)
-            .values(
-                telegram_user_id=user.id,
-                card_id=card.id,
-                date=day,
-                message_snapshot=card.daily_message,
+            # На случай гонки с миниаппом (там тоже пишется daily_cards)
+            stmt = (
+                pg_insert(DailyCard)
+                .values(
+                    telegram_user_id=user.id,
+                    card_id=card.id,
+                    date=day,
+                    message_snapshot=card.daily_message,
+                )
+                .on_conflict_do_nothing(index_elements=["telegram_user_id", "date"])
             )
-            .on_conflict_do_nothing(index_elements=["telegram_user_id", "date"])
-        )
-        session.execute(stmt)
-        session.commit()
+            session.execute(stmt)
+            session.commit()
     finally:
         session.close()
 
